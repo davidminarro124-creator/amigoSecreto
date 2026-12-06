@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tu amigo invisible</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f4f6;
+            text-align: center;
+            padding: 60px 15px;
+        }
+
+        .contenedor {
+            background: white;
+            max-width: 400px;
+            margin: auto;
+            padding: 30px;
+            border-radius: 15px;
+        }
+
+        h1 {
+            color: #c62828;
+        }
+
+        button {
+            background: #c62828;
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        #resultado {
+            color: #16834b;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="contenedor">
+        <h1>🎁 Amigo Invisible</h1>
+
+        <p>¡Pulsa para descubrir a quién tienes que regalar!</p>
+
+        <button onclick="descubrir()">Descubrir mi amigo</button>
+
+        <h2 id="resultado"></h2>
+    </div>
+
+    <script>
+        function descubrir() {
+            const parametros = new URLSearchParams(window.location.search);
+
+            const destino = parametros.get("destino");
+
+            if (destino) {
+                document.getElementById("resultado").textContent =
+                    "¡Te ha tocado: " + destino + "!";
+            } else {
+                document.getElementById("resultado").textContent =
+                    "No se ha encontrado tu sorteo.";
+            }
+        }
+    </script>
+
+</body>
+</html>

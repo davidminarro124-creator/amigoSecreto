@@ -1,0 +1,99 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amigo Invisible</title>
+</head>
+<body>
+
+    <h1>🎁 Amigo Invisible</h1>
+
+    <input type="text" id="nombre" placeholder="Nombre del participante">
+    <button onclick="agregarNombre()">Añadir</button>
+
+    <ul id="lista"></ul>
+
+    <button onclick="realizarSorteo()">Realizar sorteo</button>
+
+    <div id="enlaces"></div>
+
+    <script>
+        let participantes = [];
+
+        function agregarNombre() {
+            let nombre = document.getElementById("nombre").value.trim();
+
+            if (!nombre) {
+                alert("Introduce un nombre");
+                return;
+            }
+
+            if (participantes.includes(nombre)) {
+                alert("Ese nombre ya existe");
+                return;
+            }
+
+            participantes.push(nombre);
+            document.getElementById("nombre").value = "";
+
+            mostrarParticipantes();
+        }
+
+        function mostrarParticipantes() {
+            let lista = document.getElementById("lista");
+            lista.innerHTML = "";
+
+            participantes.forEach(nombre => {
+                let li = document.createElement("li");
+                li.textContent = nombre;
+                lista.appendChild(li);
+            });
+        }
+
+        function realizarSorteo() {
+            if (participantes.length < 2) {
+                alert("Necesitas al menos dos participantes");
+                return;
+            }
+
+            let resultados;
+
+            do {
+                resultados = [...participantes];
+
+                for (let i = resultados.length - 1; i > 0; i--) {
+                    let j = Math.floor(Math.random() * (i + 1));
+                    [resultados[i], resultados[j]] =
+                    [resultados[j], resultados[i]];
+                }
+
+            } while (resultados.some((nombre, i) =>
+                nombre === participantes[i]
+            ));
+
+            let enlaces = document.getElementById("enlaces");
+            enlaces.innerHTML = "<h2>Enlaces individuales</h2>";
+
+            participantes.forEach((persona, i) => {
+                let enlace = new URL("sorteo.html", window.location.href);
+                enlace.searchParams.set("nombre", persona);
+                enlace.searchParams.set("destino", resultados[i]);
+
+                let boton = document.createElement("button");
+                boton.textContent = "Copiar enlace de " + persona;
+
+                boton.onclick = () => {
+                    navigator.clipboard.writeText(enlace.href);
+                    alert("Enlace copiado. Envíalo a " + persona);
+                };
+
+                enlaces.appendChild(boton);
+                enlaces.appendChild(document.createElement("br"));
+            });
+        }
+    </script>
+
+</body>
+</html>
