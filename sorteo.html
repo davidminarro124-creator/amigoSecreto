@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tu amigo invisible</title>
+    <title>Mi amigo invisible</title>
 
     <style>
         body {
@@ -22,9 +22,7 @@
             border-radius: 15px;
         }
 
-        h1 {
-            color: #c62828;
-        }
+        h1 { color: #c62828; }
 
         button {
             background: #c62828;
@@ -44,31 +42,74 @@
 
 <body>
 
-    <div class="contenedor">
-        <h1>🎁 Amigo Invisible</h1>
+<div class="contenedor">
+    <h1>🎁 Amigo Invisible</h1>
 
-        <p>¡Pulsa para descubrir a quién tienes que regalar!</p>
+    <p>¡Tu amigo invisible está esperando!</p>
 
-        <button onclick="descubrir()">Descubrir mi amigo</button>
+    <button id="descubrir" onclick="descubrir()">
+        Descubrir mi amigo
+    </button>
 
-        <h2 id="resultado"></h2>
-    </div>
+    <h2 id="resultado"></h2>
+</div>
 
-    <script>
-        function descubrir() {
-            const parametros = new URLSearchParams(window.location.search);
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-            const destino = parametros.get("destino");
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyDXJStshEdHzuWen01mIxUj-K0rgW9xBTk",
+        authDomain: "amigosecreto-a6e43.firebaseapp.com",
+        projectId: "amigosecreto-a6e43",
+        storageBucket: "amigosecreto-a6e43.firebasestorage.app",
+        messagingSenderId: "166561318496",
+        appId: "1:166561318496:web:ae3fdd9c34a8178328a505"
+    };
 
-            if (destino) {
-                document.getElementById("resultado").textContent =
-                    "¡Te ha tocado: " + destino + "!";
-            } else {
-                document.getElementById("resultado").textContent =
-                    "No se ha encontrado tu sorteo.";
-            }
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    async function descubrir() {
+        const parametros = new URLSearchParams(window.location.search);
+        const id = parametros.get("id");
+
+        const boton = document.getElementById("descubrir");
+        const resultado = document.getElementById("resultado");
+
+        if (!id) {
+            resultado.textContent = "Enlace no válido.";
+            return;
         }
-    </script>
+
+        boton.disabled = true;
+        boton.textContent = "Consultando sorteo...";
+
+        try {
+            const documento = await db
+                .collection("participantes")
+                .doc(id)
+                .get();
+
+            if (!documento.exists) {
+                resultado.textContent = "No se ha encontrado tu sorteo.";
+                return;
+            }
+
+            resultado.textContent =
+                "¡Te ha tocado: " + documento.data().destino + "! 🎉";
+
+            boton.textContent = "¡Ya lo has descubierto!";
+
+        } catch (error) {
+            console.error(error);
+            resultado.textContent =
+                "No se ha podido consultar el resultado. Inténtalo de nuevo.";
+            boton.disabled = false;
+            boton.textContent = "Descubrir mi amigo";
+        }
+    }
+</script>
 
 </body>
 </html>
