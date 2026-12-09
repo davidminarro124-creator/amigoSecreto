@@ -1,99 +1,218 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Amigo Invisible</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f4f6;
+            text-align: center;
+            padding: 30px 15px;
+        }
+
+        .contenedor {
+            background: white;
+            max-width: 450px;
+            margin: auto;
+            padding: 25px;
+            border-radius: 15px;
+        }
+
+        h1 { color: #c62828; }
+
+        input {
+            padding: 12px;
+            width: 60%;
+            margin: 5px;
+        }
+
+        button {
+            padding: 12px;
+            background: #c62828;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        li { margin: 10px; }
+
+        .enlace {
+            background: #f3f4f6;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+        }
+    </style>
 </head>
 <body>
 
+<div class="contenedor">
     <h1>🎁 Amigo Invisible</h1>
+    <p>Añade a los participantes</p>
 
-    <input type="text" id="nombre" placeholder="Nombre del participante">
+    <input type="text" id="nombre" placeholder="Nombre">
     <button onclick="agregarNombre()">Añadir</button>
 
     <ul id="lista"></ul>
 
-    <button onclick="realizarSorteo()">Realizar sorteo</button>
+    <button id="sortear" onclick="realizarSorteo()">
+        Realizar sorteo
+    </button>
 
     <div id="enlaces"></div>
+</div>
 
-    <script>
-        let participantes = [];
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-        function agregarNombre() {
-            let nombre = document.getElementById("nombre").value.trim();
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyDXJStshEdHzuWen01mIxUj-K0rgW9xBTk",
+        authDomain: "amigosecreto-a6e43.firebaseapp.com",
+        projectId: "amigosecreto-a6e43",
+        storageBucket: "amigosecreto-a6e43.firebasestorage.app",
+        messagingSenderId: "166561318496",
+        appId: "1:166561318496:web:ae3fdd9c34a8178328a505"
+    };
 
-            if (!nombre) {
-                alert("Introduce un nombre");
-                return;
-            }
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
 
-            if (participantes.includes(nombre)) {
-                alert("Ese nombre ya existe");
-                return;
-            }
+    let participantes = [];
 
-            participantes.push(nombre);
-            document.getElementById("nombre").value = "";
+    function agregarNombre() {
+        const input = document.getElementById("nombre");
+        const nombre = input.value.trim();
 
-            mostrarParticipantes();
+        if (!nombre) {
+            alert("Introduce un nombre");
+            return;
         }
 
-        function mostrarParticipantes() {
-            let lista = document.getElementById("lista");
-            lista.innerHTML = "";
-
-            participantes.forEach(nombre => {
-                let li = document.createElement("li");
-                li.textContent = nombre;
-                lista.appendChild(li);
-            });
+        if (participantes.some(p =>
+            p.toLowerCase() === nombre.toLowerCase()
+        )) {
+            alert("Ese participante ya existe");
+            return;
         }
 
-        function realizarSorteo() {
-            if (participantes.length < 2) {
-                alert("Necesitas al menos dos participantes");
-                return;
-            }
+        participantes.push(nombre);
+        input.value = "";
+        mostrarParticipantes();
+    }
 
+    function mostrarParticipantes() {
+        const lista = document.getElementById("lista");
+        lista.innerHTML = "";
+
+        participantes.forEach(nombre => {
+            const li = document.createElement("li");
+            li.textContent = nombre;
+            lista.appendChild(li);
+        });
+    }
+
+    function mezclar(array) {
+        const copia = [...array];
+
+        for (let i = copia.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copia[i], copia[j]] = [copia[j], copia[i]];
+        }
+
+        return copia;
+    }
+
+    async function realizarSorteo() {
+        if (participantes.length < 2) {
+            alert("Necesitas al menos dos participantes");
+            return;
+        }
+
+        const boton = document.getElementById("sortear");
+        const zonaEnlaces = document.getElementById("enlaces");
+
+        boton.disabled = true;
+        boton.textContent = "Realizando sorteo...";
+        zonaEnlaces.innerHTML = "";
+
+        try {
             let resultados;
+            let intentos = 0;
 
             do {
-                resultados = [...participantes];
+                resultados = mezclar(participantes);
+                intentos++;
+            } while (
+                resultados.some((nombre, i) =>
+                    nombre === participantes[i]
+                ) && intentos < 1000
+            );
 
-                for (let i = resultados.length - 1; i > 0; i--) {
-                    let j = Math.floor(Math.random() * (i + 1));
-                    [resultados[i], resultados[j]] =
-                    [resultados[j], resultados[i]];
-                }
-
-            } while (resultados.some((nombre, i) =>
+            if (resultados.some((nombre, i) =>
                 nombre === participantes[i]
-            ));
+            )) {
+                throw new Error("No se pudo realizar el sorteo");
+            }
 
-            let enlaces = document.getElementById("enlaces");
-            enlaces.innerHTML = "<h2>Enlaces individuales</h2>";
+            const enlaces = [];
 
-            participantes.forEach((persona, i) => {
-                let enlace = new URL("sorteo.html", window.location.href);
-                enlace.searchParams.set("nombre", persona);
-                enlace.searchParams.set("destino", resultados[i]);
+            for (let i = 0; i < participantes.length; i++) {
+                const id = crypto.randomUUID().replace(/-/g, "");
 
-                let boton = document.createElement("button");
-                boton.textContent = "Copiar enlace de " + persona;
+                await db.collection("participantes").doc(id).set({
+                    destino: resultados[i]
+                });
 
-                boton.onclick = () => {
-                    navigator.clipboard.writeText(enlace.href);
-                    alert("Enlace copiado. Envíalo a " + persona);
+                const url = new URL("sorteo.html", window.location.href);
+                url.searchParams.set("id", id);
+
+                enlaces.push({
+                    nombre: participantes[i],
+                    url: url.href
+                });
+            }
+
+            zonaEnlaces.innerHTML = "<h2>Enlaces individuales</h2>";
+
+            enlaces.forEach(persona => {
+                const div = document.createElement("div");
+                div.className = "enlace";
+
+                const texto = document.createElement("p");
+                texto.textContent = "Enlace de " + persona.nombre;
+
+                const copiar = document.createElement("button");
+                copiar.textContent = "Copiar enlace";
+
+                copiar.onclick = async () => {
+                    try {
+                        await navigator.clipboard.writeText(persona.url);
+                        alert("¡Enlace copiado! Envíalo a " + persona.nombre);
+                    } catch (error) {
+                        prompt("Copia este enlace:", persona.url);
+                    }
                 };
 
-                enlaces.appendChild(boton);
-                enlaces.appendChild(document.createElement("br"));
+                div.appendChild(texto);
+                div.appendChild(copiar);
+                zonaEnlaces.appendChild(div);
             });
+
+            boton.textContent = "Sorteo realizado";
+
+        } catch (error) {
+            console.error(error);
+            alert("Error al guardar el sorteo. Comprueba Firebase y las reglas.");
+            boton.disabled = false;
+            boton.textContent = "Reintentar sorteo";
         }
-    </script>
+    }
+</script>
 
 </body>
 </html>
